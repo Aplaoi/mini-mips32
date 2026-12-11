@@ -5,6 +5,7 @@
 #include "expr.h"
 #include "monitor.h"
 #include "temu.h"
+#include "watchpoint.h"
 
 void cpu_exec(uint32_t);
 
@@ -44,6 +45,10 @@ static int cmd_si(char *args);
 
 static int cmd_x(char *args);
 
+static int cmd_w(char *args);
+
+static int cmd_d(char *args);
+
 static struct {
     char *name;
     char *description;
@@ -61,6 +66,8 @@ static struct {
         cmd_si,
     },
     {"x", "Examine memory", cmd_x},
+    {"w", "Set a watchpoint", cmd_w},
+    {"d", "Delete a watchpoint", cmd_d},
 
 };
 
@@ -153,6 +160,36 @@ static int cmd_x(char *args) {
         ++i;
     }
     printf("\n");
+    return 0;
+}
+
+static int cmd_w(char *args) {
+    if (args == NULL) {
+        printf("Usage: w <expression>\n");
+        return 0;
+    }
+    bool success = true;
+    uint32_t result = expr(args, &success);
+    Assert(success, "Wrong expression");
+    WP *wp = new_wp();
+    Assert(wp, "No free watchpoint available");
+    wp->expr = strdup(args);
+    wp->value = result;
+    printf("Watchpoint %d: %s = %u\n", wp->NO, wp->expr, wp->value);
+    return 0;
+}
+
+static int cmd_d(char *args) {
+    if (args == NULL) {
+        printf("Usage: d <watchpoint number>\n");
+        return 0;
+    }
+    int no;
+    sscanf(args, "%d", &no);
+
+    WP *wp = get_wp(no);
+    Assert(wp, "No watchpoint with number %d\n", no);
+    free_wp(wp);
     return 0;
 }
 
