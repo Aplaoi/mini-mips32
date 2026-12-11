@@ -1,7 +1,9 @@
 PRD.md
 
 build/
+.cache/
 *.bin
 log.txt
 
-
+compile_commands.json
+.clang-format
