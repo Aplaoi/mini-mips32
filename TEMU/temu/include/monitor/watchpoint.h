@@ -15,6 +15,6 @@ WP *new_wp();
 void free_wp(WP *wp);
 bool check_wp();
 WP *get_wp(int no);
-
+void display_wp();
 
 #endif

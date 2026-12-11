@@ -76,3 +76,17 @@ WP *get_wp(int no) {
     }
     return NULL;
 }
+
+void display_wp() {
+    WP *temp = head;
+    if (temp == NULL) {
+        printf("No watchpoints set.\n");
+        return;
+    }
+    printf("Watchpoints:\n");
+    printf("NO\tExpression\tValue\n");
+    while (temp != NULL) {
+        printf("%d\t%s\t%u\n", temp->NO, temp->expr, temp->value);
+        temp = temp->next;
+    }
+}

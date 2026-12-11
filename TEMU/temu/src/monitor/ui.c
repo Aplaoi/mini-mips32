@@ -49,6 +49,8 @@ static int cmd_w(char *args);
 
 static int cmd_d(char *args);
 
+static int cmd_info(char *args);
+
 static struct {
     char *name;
     char *description;
@@ -68,6 +70,7 @@ static struct {
     {"x", "Examine memory", cmd_x},
     {"w", "Set a watchpoint", cmd_w},
     {"d", "Delete a watchpoint", cmd_d},
+    {"info", "Display information about registers or watchpoints", cmd_info},
 
 };
 
@@ -190,6 +193,23 @@ static int cmd_d(char *args) {
     WP *wp = get_wp(no);
     Assert(wp, "No watchpoint with number %d\n", no);
     free_wp(wp);
+    return 0;
+}
+
+static int cmd_info(char *args) {
+    if (args == NULL) {
+        printf("Usage: info <r|w>\n");
+        return 0;
+    }
+    if (strcmp(args, "r") == 0) {
+        display_reg();
+    } else if (strcmp(args, "w") == 0) {
+        display_wp();
+    } else {
+        printf("Unknown argument '%s'. Use 'r' for registers or 'w' for "
+               "watchpoints.\n",
+               args);
+    }
     return 0;
 }
 
