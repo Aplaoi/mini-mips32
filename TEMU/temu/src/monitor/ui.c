@@ -42,6 +42,8 @@ static int cmd_p(char *args);
 
 static int cmd_si(char *args);
 
+static int cmd_x(char *args);
+
 static struct {
     char *name;
     char *description;
@@ -58,6 +60,7 @@ static struct {
         "Single step execution of the program for n instructions",
         cmd_si,
     },
+    {"x", "Examine memory", cmd_x},
 
 };
 
@@ -114,6 +117,43 @@ static int cmd_si(char *args) {
         cpu_exec(1);
         return 0;
     }
+}
+
+static int cmd_x(char *args) {
+    if (args == NULL) {
+        printf("Usage: x <n> <expression>\n");
+        return 0;
+    }
+    int n;
+    char *arg1 = strtok(args, " ");
+    if (arg1 == NULL) {
+        printf("Usage: x <n> <expression>\n");
+        return 0;
+    }
+    sscanf(arg1, "%d", &n);
+    char *arg2 = strtok(NULL, "");
+    if (arg2 == NULL) {
+        printf("Usage: x <n> <expression>\n");
+        return 0;
+    }
+    uint32_t addr;
+    bool success = true;
+    addr = expr(arg2, &success);
+    Assert(success, "Wrong expression");
+    int i = 0;
+    while (i < n) {
+        if (i % 4 == 0) {
+            printf("0x%08x: ", addr + i * 4);
+        }
+        uint32_t data = mem_read(addr + i * 4, 4);
+        printf("0x%08x ", data);
+        if (i % 4 == 3 || i == n - 1) {
+            printf("\n");
+        }
+        ++i;
+    }
+    printf("\n");
+    return 0;
 }
 
 void ui_mainloop() {
