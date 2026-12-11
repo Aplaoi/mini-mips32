@@ -54,10 +54,18 @@ static struct rule {
     {"&&", AND},
     {"\\|\\|", OR},
     {"\\!", NOT},
-    {"\\$e[abcd]x", REG},
-    {"\\$e[sd]i", REG},
-    {"\\$e[sb]p", REG},
-    {"\\$eip", REG},
+    {"\\$a[t0123]", REG},
+    {"\\$v[01]", REG},
+    {"\\$t[0123456789]", REG},
+    {"\\$s[01234567]", REG},
+    {"\\$k[12]", REG},
+    {"\\$gp", REG},
+    {"\\$sp", REG},
+    {"\\$fp", REG},
+    {"\\$ra", REG},
+    {"\\$pc", REG},
+    {"\\$hi", REG},
+    {"\\$lo", REG},
 
 };
 
@@ -158,8 +166,8 @@ static bool make_token(char *e) {
                 case REG:
                     tokens[nr_token].type = REG;
                     char *reg_name = substr_start + 1;
-                    strncpy(tokens[nr_token].str, reg_name, 3);
-                    tokens[nr_token].str[3] = '\0';
+                    strncpy(tokens[nr_token].str, reg_name, substr_len - 1);
+                    tokens[nr_token].str[substr_len - 1] = '\0';
                     break;
                 default:
                     tokens[nr_token].type = rules[i].token_type;
@@ -194,9 +202,63 @@ uint32_t get_reg_val(char *reg_name, bool *success) {
         return cpu.a2;
     } else if (strcmp(reg_name, "a3") == 0) {
         return cpu.a3;
+    } else if (strcmp(reg_name, "t0") == 0) {
+        return cpu.t0;
+    } else if (strcmp(reg_name, "t1") == 0) {
+        return cpu.t1;
+    } else if (strcmp(reg_name, "t2") == 0) {
+        return cpu.t2;
+    } else if (strcmp(reg_name, "t3") == 0) {
+        return cpu.t3;
+    } else if (strcmp(reg_name, "t4") == 0) {
+        return cpu.t4;
+    } else if (strcmp(reg_name, "t5") == 0) {
+        return cpu.t5;
+    } else if (strcmp(reg_name, "t6") == 0) {
+        return cpu.t6;
+    } else if (strcmp(reg_name, "t7") == 0) {
+        return cpu.t7;
+    } else if (strcmp(reg_name, "s0") == 0) {
+        return cpu.s0;
+    } else if (strcmp(reg_name, "s1") == 0) {
+        return cpu.s1;
+    } else if (strcmp(reg_name, "s2") == 0) {
+        return cpu.s2;
+    } else if (strcmp(reg_name, "s3") == 0) {
+        return cpu.s3;
+    } else if (strcmp(reg_name, "s4") == 0) {
+        return cpu.s4;
+    } else if (strcmp(reg_name, "s5") == 0) {
+        return cpu.s5;
+    } else if (strcmp(reg_name, "s6") == 0) {
+        return cpu.s6;
+    } else if (strcmp(reg_name, "s7") == 0) {
+        return cpu.s7;
+    } else if (strcmp(reg_name, "t8") == 0) {
+        return cpu.t8;
+    } else if (strcmp(reg_name, "t9") == 0) {
+        return cpu.t9;
+    } else if (strcmp(reg_name, "k1") == 0) {
+        return cpu.k1;
+    } else if (strcmp(reg_name, "k2") == 0) {
+        return cpu.k2;
+    } else if (strcmp(reg_name, "gp") == 0) {
+        return cpu.gp;
+    } else if (strcmp(reg_name, "sp") == 0) {
+        return cpu.sp;
+    } else if (strcmp(reg_name, "fp") == 0) {
+        return cpu.fp;
+    } else if (strcmp(reg_name, "ra") == 0) {
+        return cpu.ra;
+    } else if (strcmp(reg_name, "pc") == 0) {
+        return cpu.pc;
+    } else if (strcmp(reg_name, "hi") == 0) {
+        return cpu.hi;
+    } else if (strcmp(reg_name, "lo") == 0) {
+        return cpu.lo;
     } else {
         *success = false;
-        printf(RED "Wrong register name" RESET "\n");
+        printf(RED "Wrong register name: [%s]" RESET "\n", reg_name);
         return 0;
     }
 }
