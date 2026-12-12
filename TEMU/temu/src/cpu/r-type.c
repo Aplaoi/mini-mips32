@@ -59,3 +59,22 @@ make_helper(sll) {
     sprintf(assembly, "sll   %s,   %s,   0x%04x", REG_NAME(op_dest->reg),
             REG_NAME(op_src2->reg), sa);
 }
+
+// srav rd, rt, rs: GPR[rd] = GPR[rt] >> GPR[rs] (算数右移)
+make_helper(srav) {
+    decode_r_type(instr);
+    uint32_t s = (op_src1->val & 0x1F);
+    reg_w(op_dest->reg) = ((int32_t)op_src2->val) >> s;
+    sprintf(assembly, "srav   %s,   %s,   %s", REG_NAME(op_dest->reg),
+            REG_NAME(op_src2->reg), REG_NAME(op_src1->reg));
+}
+
+// jalr rd, rs: GPR[rd] = pc + 8; pc = GPR[rs]
+make_helper(jalr) {
+    decode_r_type(instr);
+    uint32_t temp = (op_src1->val);
+    reg_w(op_dest->reg) = (pc + 8);
+    cpu.pc = temp;
+    sprintf(assembly, "jalr   %s,   %s", REG_NAME(op_dest->reg),
+            REG_NAME(op_src1->reg));
+}
