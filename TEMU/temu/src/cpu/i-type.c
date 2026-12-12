@@ -35,7 +35,7 @@ make_helper(ori) {
             REG_NAME(op_src1->reg), op_src2->imm);
 }
 
-// bne rs, offset: if (GPR[rs] != GPR[rt]) pc = pc + (offset << 2)
+// bne rs, offset: if (GPR[rs] != GPR[rt]) pc = pc + sign_extended(offset << 2)
 make_helper(bne) {
     decode_imm_type(instr);
     if (op_src1->val != op_dest->val) {
@@ -43,4 +43,30 @@ make_helper(bne) {
     }
     sprintf(assembly, "bne   %s,    0x%04x", REG_NAME(op_src1->reg),
             op_src2->imm);
+}
+
+// andi rt, rs, imm: GPR[rt] = GPR[rs] & imm
+make_helper(andi) {
+    decode_imm_type(instr);
+    reg_w(op_dest->reg) = op_src1->val & op_src2->val;
+    sprintf(assembly, "andi   %s,   %s,   0x%04x", REG_NAME(op_dest->reg),
+            REG_NAME(op_src1->reg), op_src2->imm);
+}
+
+// addiu rt, rs, imm: GPR[rt] = GPR[rs] + sign_extended(imm)
+make_helper(addiu) {
+    decode_imm_type(instr);
+    reg_w(op_dest->reg) = op_src1->val + op_src2->val;
+    sprintf(assembly, "addiu   %s,   %s,   0x%04x", REG_NAME(op_dest->reg),
+            REG_NAME(op_src1->reg), op_src2->imm);
+}
+
+// beq rs, rt, offset: if (GPR[rs] == GPR[rt]) pc = pc + sign_extended(offset << 2)
+make_helper(beq) {
+    decode_imm_type(instr);
+    if (op_src1->val == op_dest->val) {
+        pc += (op_src2->val << 2);
+    }
+    sprintf(assembly, "beq   %s, %s,    0x%04x", REG_NAME(op_src1->reg),
+            REG_NAME(op_dest->reg), op_src2->imm);
 }

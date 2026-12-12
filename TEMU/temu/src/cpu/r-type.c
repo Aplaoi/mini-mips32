@@ -35,4 +35,27 @@ make_helper(addu) {
             REG_NAME(op_src1->reg), REG_NAME(op_src2->reg));
 }
 
+// or rd, rs, rt : GPR[rd] = GPR[rs] | GPR[rt]
+make_helper(or) {
+    decode_r_type(instr);
+    reg_w(op_dest->reg) = (op_src1->val | op_src2->val);
+    sprintf(assembly, "or   %s,   %s,   %s", REG_NAME(op_dest->reg),
+            REG_NAME(op_src1->reg), REG_NAME(op_src2->reg));
+}
 
+// xor rd, rs, rt : GPR[rd] = GPR[rs] xor GPR[rt]
+make_helper(xor) {
+    decode_r_type(instr);
+    reg_w(op_dest->reg) = (op_src1->val ^ op_src2->val);
+    sprintf(assembly, "xor   %s,   %s,   %s", REG_NAME(op_dest->reg),
+            REG_NAME(op_src1->reg), REG_NAME(op_src2->reg));
+}
+
+// sll rd, rt, sa: GPR[rd] = GPR[rt] << sa
+make_helper(sll) {
+    decode_r_type(instr);
+    uint32_t sa = (instr & SHAMT_MASK) >> FUNC_SIZE;
+    reg_w(op_dest->reg) = (op_src2->val << sa);
+    sprintf(assembly, "sll   %s,   %s,   0x%04x", REG_NAME(op_dest->reg),
+            REG_NAME(op_src2->reg), sa);
+}
