@@ -61,7 +61,8 @@ make_helper(addiu) {
             REG_NAME(op_src1->reg), op_src2->imm);
 }
 
-// beq rs, rt, offset: if (GPR[rs] == GPR[rt]) pc = pc + sign_extended(offset << 2)
+// beq rs, rt, offset: if (GPR[rs] == GPR[rt]) pc = pc + sign_extended(offset <<
+// 2)
 make_helper(beq) {
     decode_imm_type(instr);
     if (op_src1->val == op_dest->val) {
@@ -69,4 +70,53 @@ make_helper(beq) {
     }
     sprintf(assembly, "beq   %s, %s,    0x%04x", REG_NAME(op_src1->reg),
             REG_NAME(op_dest->reg), op_src2->imm);
+}
+
+make_helper(lw) {
+    decode_imm_type(instr);
+    uint32_t addr = op_src1->val + op_src2->val;
+    Assert(addr % 4 == 0, "Unaligned memory access at address 0x%08x", addr);
+    reg_w(op_dest->reg) = mem_read(addr, 4);
+    sprintf(assembly, "lw   %s,   %d(%s)", REG_NAME(op_dest->reg), op_src2->imm,
+            REG_NAME(op_src1->reg));
+}
+
+make_helper(sw) {
+    decode_imm_type(instr);
+    uint32_t addr = op_src1->val + op_src2->val;
+    Assert(addr % 4 == 0, "Unaligned memory access at address 0x%08x", addr);
+    mem_write(addr, 4, reg_w(op_dest->reg));
+    sprintf(assembly, "sw   %s,   %d(%s)", REG_NAME(op_dest->reg), op_src2->imm,
+            REG_NAME(op_src1->reg));
+}
+
+make_helper(lb) {
+    decode_imm_type(instr);
+    uint32_t addr = op_src1->val + op_src2->val;
+    reg_b(op_dest->reg) = mem_read(addr, 1);
+    sprintf(assembly, "lb   %s,   %d(%s)", REG_NAME(op_dest->reg), op_src2->imm,
+            REG_NAME(op_src1->reg));
+}
+
+make_helper(sb) {
+    decode_imm_type(instr);
+    uint32_t addr = op_src1->val + op_src2->val;
+    mem_write(addr, 1, reg_b(op_dest->reg));
+    sprintf(assembly, "sb   %s,   %d(%s)", REG_NAME(op_dest->reg), op_src2->imm,
+            REG_NAME(op_src1->reg));
+}
+
+make_helper(addi) {
+    decode_imm_type(instr);
+    int32_t result = (int32_t)op_src1->val + (int32_t)(op_src2->val);
+    // 整型溢出
+    Assert((op_src1->val >= 0 && op_src2->val >= 0 && result >= 0) ||
+               (op_src1->val <= 0 && op_src2->val <= 0 && result <= 0) ||
+               (op_src1->val >= 0 && op_src2->val <= 0) ||
+               (op_src1->val <= 0 && op_src2->val >= 0),
+           "Integer overflow in addi instruction");
+    reg_w(op_dest->reg) = (uint32_t)result;
+
+    sprintf(assembly, "addi   %s,   %s,   0x%04x", REG_NAME(op_dest->reg),
+            REG_NAME(op_src1->reg), op_src2->imm);
 }
