@@ -18,6 +18,7 @@ static void decode_imm_type(uint32_t instr) {
 
     op_dest->type = OP_TYPE_REG;
     op_dest->reg = (instr & RT_MASK) >> (IMM_SIZE);
+    op_dest->val = reg_w(op_dest->reg);
 }
 
 make_helper(lui) {
@@ -39,7 +40,7 @@ make_helper(ori) {
 make_helper(bne) {
     decode_imm_type(instr);
     if (op_src1->val != op_dest->val) {
-        pc += (op_src2->val << 2);
+        cpu.pc += (uint32_t)(((int32_t)(int16_t)op_src2->imm) * 4);
     }
     sprintf(assembly, "bne   %s,    0x%04x", REG_NAME(op_src1->reg),
             op_src2->imm);
@@ -66,7 +67,7 @@ make_helper(addiu) {
 make_helper(beq) {
     decode_imm_type(instr);
     if (op_src1->val == op_dest->val) {
-        pc += (op_src2->val << 2);
+        cpu.pc += (uint32_t)(((int32_t)(int16_t)op_src2->imm) * 4);
     }
     sprintf(assembly, "beq   %s, %s,    0x%04x", REG_NAME(op_src1->reg),
             REG_NAME(op_dest->reg), op_src2->imm);
@@ -93,7 +94,7 @@ make_helper(sw) {
 make_helper(lb) {
     decode_imm_type(instr);
     uint32_t addr = op_src1->val + op_src2->val;
-    reg_b(op_dest->reg) = mem_read(addr, 1);
+    reg_w(op_dest->reg) = (uint32_t)(int32_t)(int8_t)mem_read(addr, 1);
     sprintf(assembly, "lb   %s,   %d(%s)", REG_NAME(op_dest->reg), op_src2->imm,
             REG_NAME(op_src1->reg));
 }
@@ -108,14 +109,12 @@ make_helper(sb) {
 
 make_helper(addi) {
     decode_imm_type(instr);
-    int32_t result = (int32_t)op_src1->val + (int32_t)(op_src2->val);
-    // 整型溢出
-    Assert((op_src1->val >= 0 && op_src2->val >= 0 && result >= 0) ||
-               (op_src1->val <= 0 && op_src2->val <= 0 && result <= 0) ||
-               (op_src1->val >= 0 && op_src2->val <= 0) ||
-               (op_src1->val <= 0 && op_src2->val >= 0),
+    int32_t a = (int32_t)op_src1->val;
+    int32_t b = (int32_t)(int16_t)op_src2->imm; 
+    /* 整型溢出 */
+    Assert(!((b > 0 && a > INT32_MAX - b) || (b < 0 && a < INT32_MIN - b)),
            "Integer overflow in addi instruction");
-    reg_w(op_dest->reg) = (uint32_t)result;
+    reg_w(op_dest->reg) = (uint32_t)(a + b);
 
     sprintf(assembly, "addi   %s,   %s,   0x%04x", REG_NAME(op_dest->reg),
             REG_NAME(op_src1->reg), op_src2->imm);
