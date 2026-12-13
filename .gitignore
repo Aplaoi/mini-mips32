@@ -4,6 +4,7 @@ build/
 .cache/
 *.bin
 log.txt
+golden_trace.txt
 
 compile_commands.json
 .clang-format
