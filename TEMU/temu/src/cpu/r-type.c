@@ -73,8 +73,8 @@ make_helper(srav) {
 make_helper(jalr) {
     decode_r_type(instr);
     uint32_t temp = (op_src1->val);
-    reg_w(op_dest->reg) = (pc + 8);
-    cpu.pc = temp;
+    reg_w(op_dest->reg) = (cpu.pc + 8);
+    cpu.pc = temp - 4;
     sprintf(assembly, "jalr   %s,   %s", REG_NAME(op_dest->reg),
             REG_NAME(op_src1->reg));
 }
