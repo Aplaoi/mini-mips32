@@ -1,6 +1,6 @@
 include mips_sc/src/Makefile.testcase
 
-.PHONY: run clean
+.PHONY: run clean gui gui-run
 
 ifndef INCLUDE_DIR
 INCLUDE_DIR := ./temu/include
@@ -51,3 +51,30 @@ clean:
 	rm -f log.txt
 	rm -f *.bin
 
+
+# ********************
+# QtSpim 图形界面（可选目标，不影响默认构建）
+# ********************
+
+GUI_BUILD_DIR := $(BUILD_DIR)gui
+GUI_SRCS := $(filter-out $(SRC_DIR)/main.c $(SRC_DIR)/monitor/ui.c,$(SRCS))
+GUI_OBJS := $(patsubst $(SRC_DIR)/%.c,$(GUI_BUILD_DIR)/%.o,$(GUI_SRCS))
+GUI_ADAPTER_OBJ := $(GUI_BUILD_DIR)/temu_adapter.o
+
+gui: $(GUI_BUILD_DIR)/libtemu.a
+	@mkdir -p $(GUI_BUILD_DIR)/qt
+	cd $(abspath $(GUI_BUILD_DIR))/qt && qmake $(abspath gui/qtspim/temu_gui.pro) && $(MAKE)
+
+$(GUI_BUILD_DIR)/libtemu.a: $(GUI_OBJS) $(GUI_ADAPTER_OBJ)
+	ar rcs $@ $(GUI_OBJS) $(GUI_ADAPTER_OBJ)
+
+$(GUI_BUILD_DIR)/%.o: $(SRC_DIR)/%.c
+	@mkdir -p $(dir $@)
+	$(CC) $(CFLAGS) -c $< -o $@
+
+$(GUI_ADAPTER_OBJ): gui/bridge/temu_adapter.c
+	@mkdir -p $(dir $@)
+	$(CC) $(CFLAGS) -c $< -o $@
+
+gui-run: gui
+	@./$(BUILD_DIR)temu-gui

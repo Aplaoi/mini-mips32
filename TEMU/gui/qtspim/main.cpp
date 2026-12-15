@@ -44,6 +44,13 @@ QApplication* App;
 
 int main(int argc, char *argv[])
 {
+    /* WSLg / 远程 X 环境下 GLX 可能初始化不完整，窗口会显示为空白（内容其实已绘制
+     * 到 X 窗口，只是 Wayland 表面上没有更新）。Qt Widgets 用纯软件光栅即可，
+     * 这里强制关闭 xcb 的 GLX 集成并改用软件渲染，避免出现空白窗口。 */
+    qputenv("QT_XCB_GL_INTEGRATION", "none");
+    qputenv("QT_OPENGL", "software");
+    qputenv("LIBGL_ALWAYS_SOFTWARE", "1");
+
     QApplication a(argc, argv);
     QTranslator translator;
     translator.load("qtspim_ro");
@@ -81,6 +88,45 @@ int main(int argc, char *argv[])
         win.sim_Run();          /* 与菜单 "Run" 完全相同的路径，跑到 GOOD TRAP */
         win.grab().save("/tmp/temu-gui-2-trap.png");
 
+        fprintf(stderr, "selftest: win size=%dx%d visible=%d\n",
+                win.width(), win.height(), (int) win.isVisible());
+        fprintf(stderr, "selftest: IntReg dock vis=%d hidden=%d size=%dx%d\n",
+                (int) win.ui->IntRegDockWidget->isVisible(),
+                (int) win.ui->IntRegDockWidget->isHidden(),
+                win.ui->IntRegDockWidget->width(),
+                win.ui->IntRegDockWidget->height());
+        fprintf(stderr, "selftest: TextSeg dock vis=%d hidden=%d size=%dx%d\n",
+                (int) win.ui->TextSegDockWidget->isVisible(),
+                (int) win.ui->TextSegDockWidget->isHidden(),
+                win.ui->TextSegDockWidget->width(),
+                win.ui->TextSegDockWidget->height());
+        fprintf(stderr, "selftest: DataSeg dock vis=%d size=%dx%d\n",
+                (int) win.ui->DataSegDockWidget->isVisible(),
+                win.ui->DataSegDockWidget->width(),
+                win.ui->DataSegDockWidget->height());
+        fprintf(stderr, "selftest: central vis=%d size=%dx%d\n",
+                (int) win.ui->centralWidget->isVisible(),
+                win.ui->centralWidget->width(),
+                win.ui->centralWidget->height());
+        fprintf(stderr, "selftest: action checks: intreg=%d textseg=%d dataseg=%d\n",
+                (int) win.ui->action_Win_IntRegisters->isChecked(),
+                (int) win.ui->action_Win_TextSegment->isChecked(),
+                (int) win.ui->action_Win_DataSegment->isChecked());
+        {
+            QTextEdit* te;
+            te = win.ui->IntRegDockWidget->findChild<QTextEdit*>("IntRegTextEdit");
+            fprintf(stderr, "selftest: IntRegTextEdit=%p size=%dx%d vis=%d len=%d textcolor=%s\n",
+                    (void*)te, te ? te->width() : -1, te ? te->height() : -1,
+                    te ? (int)te->isVisible() : -1,
+                    te ? te->document()->characterCount() : -1,
+                    te ? qPrintable(te->palette().color(QPalette::Text).name()) : "?");
+            te = win.ui->TextSegDockWidget->findChild<QTextEdit*>("TextSegmentTextEdit");
+            fprintf(stderr, "selftest: TextSegTextEdit=%p size=%dx%d vis=%d len=%d textcolor=%s\n",
+                    (void*)te, te ? te->width() : -1, te ? te->height() : -1,
+                    te ? (int)te->isVisible() : -1,
+                    te ? te->document()->characterCount() : -1,
+                    te ? qPrintable(te->palette().color(QPalette::Text).name()) : "?");
+        }
         fprintf(stderr, "selftest: extraSelections=%d\n",
                 win.ui->TextSegmentTextEdit->extraSelections().size());
         fprintf(stderr, "---- Text Segment window ----\n%s\n",
