@@ -1,9 +1,3 @@
-# TEMU 图形界面（基于 QtSpim 界面，内核替换为 TEMU）
-#
-# 与上游 QtSpim 的区别：
-#   * 不编译 spim 内核（CPU/*.c）和汇编器（parser/scanner），
-#     内核调用全部由 ../bridge/ 里的桥接层实现；
-#   * 产物输出到 TEMU/build/temu-gui，不影响控制台版本 build/temu。
 
 QT += core widgets printsupport
 

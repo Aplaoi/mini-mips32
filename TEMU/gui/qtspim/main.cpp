@@ -33,7 +33,10 @@
 
 #include <QApplication>
 #include <QTranslator>
+#include <QMenuBar>
+#include <QMenu>
 #include "spimview.h"
+#include "../bridge/temu_gui.h"
 
 static QStringList parseCommandLine(QStringList args);
 
@@ -44,9 +47,7 @@ QApplication* App;
 
 int main(int argc, char *argv[])
 {
-    /* WSLg / 远程 X 环境下 GLX 可能初始化不完整，窗口会显示为空白（内容其实已绘制
-     * 到 X 窗口，只是 Wayland 表面上没有更新）。Qt Widgets 用纯软件光栅即可，
-     * 这里强制关闭 xcb 的 GLX 集成并改用软件渲染，避免出现空白窗口。 */
+    // WSLg 下 GLX 初始化不完整会导致空白窗口，改用软件渲染
     qputenv("QT_XCB_GL_INTEGRATION", "none");
     qputenv("QT_OPENGL", "software");
     qputenv("LIBGL_ALWAYS_SOFTWARE", "1");
@@ -73,19 +74,42 @@ int main(int argc, char *argv[])
 
     win.sim_ReinitializeSimulator();
 
-    /* 自检模式：无界面交互地跑完测试程序，把寄存器状态打印到 stderr，
-     * 便于和 TEMU 控制台版本 / golden_trace.txt 对拍。 */
+    // --temu-selftest：无交互跑完程序并打印结果，用于和控制台对拍
     if (selfTest)
     {
         int i;
 
+        {
+            QStringList titles;
+            QList<QAction*> acts = win.menuBar()->actions();
+            for (int i = 0; i < acts.size(); i++) {
+                titles << acts[i]->text().remove('&');
+            }
+            fprintf(stderr, "selftest: menus = %s\n", titles.join(" | ").toUtf8().constData());
+        }
         win.grab().save("/tmp/temu-gui-0-init.png");
 
-        win.sim_SingleStep();   /* 与菜单 "Single Step" 完全相同的路径 */
+        win.sim_SingleStep();
         win.sim_SingleStep();
         win.grab().save("/tmp/temu-gui-1-step2.png");
 
-        win.sim_Run();          /* 与菜单 "Run" 完全相同的路径，跑到 GOOD TRAP */
+        // p / x / w / info w / d
+        {
+            int ok = 0;
+            int v = temu_spim_eval_expr("$pc", &ok);
+            fprintf(stderr, "selftest: p $pc      -> 0x%08x (ok=%d)\n", (unsigned) v, ok);
+            v = temu_spim_eval_expr("0x1010+16", &ok);
+            fprintf(stderr, "selftest: p 0x1010+16 -> 0x%08x (ok=%d)\n", (unsigned) v, ok);
+        }
+        temu_spim_eval_print("$pc");                 // p
+        temu_spim_examine_memory(4, "0x80000000");   // x
+        temu_spim_set_watchpoint("$pc==0x80000010"); // w
+        win.sim_Run();                               // 命中监视点后暂停
+        fprintf(stderr, "selftest: after watchpoint hit: PC=0x%08x (expect 0x80000010)\n",
+                (uint32) PC);
+        temu_spim_show_watchpoints();                // info w
+        temu_spim_delete_watchpoint(1);              // d
+        win.sim_Run();                               // 继续跑到 GOOD TRAP
         win.grab().save("/tmp/temu-gui-2-trap.png");
 
         fprintf(stderr, "selftest: win size=%dx%d visible=%d\n",

@@ -1,7 +1,7 @@
 #ifndef TEMU_COMPAT_STRING_STREAM_H
 #define TEMU_COMPAT_STRING_STREAM_H
 
-/* 字符串流：仅供 format_an_inst 组帧使用 */
+// 字符串流，format_an_inst 用它拼反汇编文本
 
 #include "spim.h"
 

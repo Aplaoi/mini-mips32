@@ -1,8 +1,7 @@
 #ifndef TEMU_COMPAT_MEM_H
 #define TEMU_COMPAT_MEM_H
 
-/* 存储器：界面的数据段窗口通过 read_mem_word/read_mem_byte 访问，
- * 对应 TEMU 内核的 mem_read（已包含固定地址映射）。 */
+// 访存转发到 TEMU 的 mem_read / mem_write
 
 #include "spim.h"
 #include "inst.h"
@@ -11,13 +10,13 @@
 typedef int32 mem_word;
 typedef signed char BYTE_TYPE;
 
-/* .text: 0x80000000 ~ 0x8000FFFF（TEMU 的固定地址映射） */
+// .text
 #define TEXT_BOT ((mem_addr) 0x80000000)
 extern instruction **text_seg;
 extern bool text_modified;
 extern mem_addr text_top;
 
-/* .data: 0x80010000 ~ 0x8001FFFF */
+// .data
 #define DATA_BOT ((mem_addr) 0x80010000)
 extern mem_word *data_seg;
 extern short *data_seg_h;
@@ -26,7 +25,7 @@ extern bool data_modified;
 extern mem_addr data_top;
 extern mem_addr gp_midpoint;
 
-/* TEMU 不使用栈段，界面中默认不显示（见 state.cpp 的默认设置） */
+// TEMU 没有栈段，界面默认不显示
 #define STACK_TOP ((mem_addr) 0x80020000)
 extern mem_word *stack_seg;
 extern short *stack_seg_h;

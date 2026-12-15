@@ -1,13 +1,13 @@
 #ifndef TEMU_COMPAT_INST_H
 #define TEMU_COMPAT_INST_H
 
-/* 指令视图：界面的文本段窗口只用到"取出 32 位机器码 + 反汇编成文本" */
+// 指令，界面只用机器码
 
 #include "spim.h"
 #include "string-stream.h"
 
 typedef struct instruction {
-    int32 word; /* 32 位机器码 */
+    int32 word;
 } instruction;
 
 extern int exception_occurred;

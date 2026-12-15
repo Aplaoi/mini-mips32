@@ -39,6 +39,10 @@
 #include <QMessageBox>
 #include <QResource>
 #include <QTemporaryFile>
+#include <QInputDialog>
+#include <QMenu>
+#include <QMenuBar>
+#include "../bridge/temu_gui.h"
 extern mem_addr text_top;
 extern mem_addr PC;
 
@@ -146,6 +150,86 @@ void SpimView::wireCommands()
                      ui->FPRegTextEdit, SLOT(changeValue()));
     QObject::connect(ui->DataSegmentTextEdit->action_Context_ChangeValue, SIGNAL(triggered(bool)),
                      ui->DataSegmentTextEdit, SLOT(changeValue()));
+
+    // 控制台命令的界面入口
+    {
+        QMenu* temuMenu = menuBar()->addMenu(tr("TEMU Commands"));
+        QAction* a;
+
+        a = temuMenu->addAction(tr("help - Command help"));
+        QObject::connect(a, &QAction::triggered, this, [this]() {
+            temu_spim_help();
+        });
+
+        a = temuMenu->addAction(tr("p - Print expression..."));
+        QObject::connect(a, &QAction::triggered, this, [this]() {
+            bool ok = false;
+            QString expr = QInputDialog::getText(this, tr("p <expression>"),
+                                                 tr("Expression (e.g. $t0, $pc, *0x00010000):"),
+                                                 QLineEdit::Normal, QString(), &ok);
+            if (ok && !expr.isNull()) {
+                temu_spim_eval_print(expr.toLocal8Bit().data());
+            }
+        });
+
+        a = temuMenu->addAction(tr("si N - Step N instructions..."));
+        QObject::connect(a, &QAction::triggered, this, [this]() {
+            bool ok = false;
+            int n = QInputDialog::getInt(this, tr("si N"),
+                                         tr("Instructions to execute:"), 1, 1,
+                                         100000000, 1, &ok);
+            if (ok) {
+                initializePCAndStack();
+                force_break = false;
+                updateStatus(SINGLESTEP);
+                executeProgram(PC, n, false, false);
+                UpdateDataDisplay();
+            }
+        });
+
+        a = temuMenu->addAction(tr("x N EXPR - Examine memory..."));
+        QObject::connect(a, &QAction::triggered, this, [this]() {
+            bool ok = false;
+            int n = QInputDialog::getInt(this, tr("x N EXPR"),
+                                         tr("Number of words:"), 4, 1, 4096, 1, &ok);
+            if (!ok) {
+                return;
+            }
+            QString expr = QInputDialog::getText(this, tr("x N EXPR"),
+                                                 tr("Address expression (e.g. 0x80010000, $t0):"),
+                                                 QLineEdit::Normal,
+                                                 QString("0x80010000"), &ok);
+            if (ok && !expr.isNull()) {
+                temu_spim_examine_memory(n, expr.toLocal8Bit().data());
+            }
+        });
+
+        a = temuMenu->addAction(tr("w EXPR - Set watchpoint..."));
+        QObject::connect(a, &QAction::triggered, this, [this]() {
+            bool ok = false;
+            QString expr = QInputDialog::getText(this, tr("w <expression>"),
+                                                 tr("Watch expression (e.g. $t0, $at==0x1010):"),
+                                                 QLineEdit::Normal, QString(), &ok);
+            if (ok && !expr.isNull()) {
+                temu_spim_set_watchpoint(expr.toLocal8Bit().data());
+            }
+        });
+
+        a = temuMenu->addAction(tr("d N - Delete watchpoint..."));
+        QObject::connect(a, &QAction::triggered, this, [this]() {
+            bool ok = false;
+            int no = QInputDialog::getInt(this, tr("d N"),
+                                          tr("Watchpoint number:"), 1, 0, 1000, 1, &ok);
+            if (ok) {
+                temu_spim_delete_watchpoint(no);
+            }
+        });
+
+        a = temuMenu->addAction(tr("info w - Show watchpoints"));
+        QObject::connect(a, &QAction::triggered, this, [this]() {
+            temu_spim_show_watchpoints();
+        });
+    }
 }
 
 

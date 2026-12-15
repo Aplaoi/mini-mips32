@@ -1,7 +1,7 @@
 #ifndef TEMU_COMPAT_REG_H
 #define TEMU_COMPAT_REG_H
 
-/* 寄存器：TEMU 内核的 CPU_state 的镜像（见 gui/bridge/temu_spim_api.cpp） */
+// 由 gui/bridge 从 TEMU 的 CPU_state 同步
 
 #include "spim.h"
 

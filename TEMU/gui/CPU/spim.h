@@ -1,13 +1,7 @@
 #ifndef TEMU_COMPAT_SPIM_H
 #define TEMU_COMPAT_SPIM_H
 
-/*
- * TEMU 的 QtSpim 图形前端 —— spim 内核接口兼容头（精简版）。
- *
- * 这里只声明 QtSpim 界面（gui/qtspim/）实际用到的 spim 内核符号，
- * 真正的实现全部集中在 gui/bridge/ 中，由 TEMU 仿真内核提供数据，
- * 因此界面代码与 TEMU 内核之间保持低耦合。
- */
+// QtSpim 界面用到的 spim 内核接口，实现在 gui/bridge/
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -39,7 +33,6 @@ typedef uint32 mem_addr;
 #define BYTES_PER_WORD 4
 #define K 1024
 
-/* 输出端口：界面侧用 write_output(message_out, ...) 显示到消息窗口 */
 typedef union { int i; FILE *f; } port;
 
 int console_input_available(void);

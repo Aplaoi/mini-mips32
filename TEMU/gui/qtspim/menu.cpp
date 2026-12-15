@@ -53,6 +53,7 @@
 #include <QColorDialog>
 #include <QProcess>
 #include <QScrollBar>
+#include "../bridge/temu_gui.h"
 
 //
 // Menu functions
@@ -418,6 +419,11 @@ void SpimView::executeProgram(mem_addr pc, int steps, bool display, bool contBkp
         breakpointDialog->setWindowModality(Qt::ApplicationModal);
         breakpointDialog->show();
 
+    }
+    else if (temu_spim_watchpoint_hit())
+    {
+        // 监视点命中，暂停
+        updateStatus(PAUSED);
     }
     else if (!continuable)
     {

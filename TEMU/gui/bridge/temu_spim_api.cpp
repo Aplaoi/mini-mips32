@@ -1,11 +1,3 @@
-/*
- * QtSpim 图形界面 -> TEMU 内核 的桥接实现。
- *
- * 这里实现 QtSpim 界面所依赖的 spim 内核 API（寄存器/内存镜像、反汇编、
- * 单步/运行、初始化等）。所有对 TEMU 的访问都通过 temu_adapter.h 的纯 C
- * 接口完成，界面代码与 TEMU 内核之间只隔着这一层。
- */
-
 #include <stdarg.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -23,9 +15,7 @@
 #include "temu_adapter.h"
 #include "temu_gui.h"
 
-/* ------------------------------------------------------------------ */
-/* spim 全局状态（界面直接读取）                                        */
-/* ------------------------------------------------------------------ */
+// 界面直接读取的全局状态
 
 reg_word R[R_LENGTH];
 reg_word HI, LO;
@@ -81,9 +71,7 @@ int initial_k_text_size = 64 * K;
 int initial_k_data_size = 64 * K;
 mem_addr initial_k_data_limit = 1024 * K;
 
-/* ------------------------------------------------------------------ */
-/* 字符串流（textwin 用它拼反汇编文本）                                 */
-/* ------------------------------------------------------------------ */
+// 字符串流
 
 void ss_init(str_stream *ss)
 {
@@ -172,9 +160,7 @@ void ss_printf(str_stream *ss, char *fmt, ...)
     ss->str[ss->index] = '\0';
 }
 
-/* ------------------------------------------------------------------ */
-/* 存储器：全部转发到 TEMU 的 mem_read / mem_write（含固定地址映射）    */
-/* ------------------------------------------------------------------ */
+// 存储器
 
 mem_word read_mem_word(mem_addr addr)
 {
@@ -217,9 +203,7 @@ void set_mem_inst(mem_addr addr, instruction *inst)
     text_modified = true;
 }
 
-/* ------------------------------------------------------------------ */
-/* 反汇编（只覆盖 TEMU 支持的 MiniMIPS32_Lite 指令）                   */
-/* ------------------------------------------------------------------ */
+// 反汇编，只覆盖 TEMU 支持的指令
 
 static const char *reg_name(uint32 r)
 {
@@ -240,7 +224,7 @@ static void disassemble(uint32 word, char *out, int outSize)
     int32 simm = (int32) (int16_t) (word & 0xFFFF);
 
     switch (opcode) {
-    case 0x00: /* R-type */
+    case 0x00:  // R-type
         switch (func) {
         case 0x00:
             snprintf(out, (size_t) outSize, "sll   $%s, $%s, 0x%x",
@@ -327,9 +311,7 @@ static void disassemble(uint32 word, char *out, int outSize)
     snprintf(out, (size_t) outSize, "<invalid opcode 0x%08x>", word);
 }
 
-/* QtSpim 的文本段窗口按固定偏移解析这一行：
- *   "[0xXXXXXXXX]\t0xXXXXXXXX  <反汇编>"
- */
+// 文本段窗口按固定偏移解析：[0x地址]\t0x编码  反汇编
 void format_an_inst(str_stream *ss, instruction *inst, mem_addr addr)
 {
     char dis[256];
@@ -345,9 +327,7 @@ void free_inst(instruction *inst)
     (void) inst;
 }
 
-/* ------------------------------------------------------------------ */
-/* 与 TEMU 内核同步                                                    */
-/* ------------------------------------------------------------------ */
+// 与 TEMU 同步
 
 static void sync_from_temu(void)
 {
@@ -363,9 +343,7 @@ static void sync_from_temu(void)
     data_modified = true;
 }
 
-/* ------------------------------------------------------------------ */
-/* 初始化 / 装载                                                       */
-/* ------------------------------------------------------------------ */
+// 初始化与装载
 
 void initialize_world(char *exception_file_names, bool print_message)
 {
@@ -424,7 +402,7 @@ void initialize_registers(void)
 
 void initialize_stack(const char *command_line)
 {
-    /* TEMU 没有独立的栈段/启动参数，这里什么也不做 */
+    // TEMU 没有栈段
     (void) command_line;
 }
 
@@ -445,8 +423,7 @@ void write_startup_message(void)
                  (uint32) (data_top > DATA_BOT ? data_top - 1 : data_top));
 }
 
-/* TEMU 没有汇编器：直接重新装载 inst.bin / data.bin，
- * 这样 QtSpim 的 File->Load 仍然可用（相当于"重新装载镜像"）。 */
+// TEMU 没有汇编器，File->Load 直接重新装载镜像
 bool read_assembly_file(char *name)
 {
     write_output(message_out,
@@ -458,9 +435,127 @@ bool read_assembly_file(char *name)
     return true;
 }
 
-/* ------------------------------------------------------------------ */
-/* 执行                                                                */
-/* ------------------------------------------------------------------ */
+// 监视点，对应控制台 w / d / info w
+
+#define MAX_WATCHPOINTS 32
+
+typedef struct {
+    int used;
+    int no;
+    char expr[128];
+    uint32 value;
+} Watchpoint;
+
+static Watchpoint watchpoints[MAX_WATCHPOINTS];
+static int next_watchpoint_no = 1;
+static int watchpoint_hit = 0;
+
+static int watchpoint_count(void)
+{
+    int i, n = 0;
+    for (i = 0; i < MAX_WATCHPOINTS; i++) {
+        if (watchpoints[i].used) {
+            n++;
+        }
+    }
+    return n;
+}
+
+// 值有变化则提示并返回 1
+static int check_watchpoints(void)
+{
+    int i, hit = 0;
+
+    for (i = 0; i < MAX_WATCHPOINTS; i++) {
+        uint32 v;
+        if (!watchpoints[i].used) {
+            continue;
+        }
+        if (!temu_adapter_eval_expr(watchpoints[i].expr, &v)) {
+            continue;
+        }
+        if (v != watchpoints[i].value) {
+            watchpoints[i].value = v;
+            write_output(message_out, "Hint watchpoint %d at address 0x%08x (value = %u / 0x%08x)",
+                         watchpoints[i].no, (uint32) PC, v, v);
+            hit = 1;
+        }
+    }
+    return hit;
+}
+
+int temu_spim_watchpoint_hit(void)
+{
+    int hit = watchpoint_hit;
+    watchpoint_hit = 0;
+    return hit;
+}
+
+void temu_spim_set_watchpoint(const char *expr_str)
+{
+    uint32 value;
+    int i, slot = -1;
+
+    if (expr_str == NULL || *expr_str == '\0') {
+        write_output(message_out, "Usage: w <expression>");
+        return;
+    }
+    if (!temu_adapter_eval_expr(expr_str, &value)) {
+        write_output(message_out, "Wrong expression: %s", expr_str);
+        return;
+    }
+    for (i = 0; i < MAX_WATCHPOINTS; i++) {
+        if (!watchpoints[i].used) {
+            slot = i;
+            break;
+        }
+    }
+    if (slot < 0) {
+        write_output(message_out, "No free watchpoint available");
+        return;
+    }
+    watchpoints[slot].used = 1;
+    watchpoints[slot].no = next_watchpoint_no++;
+    snprintf(watchpoints[slot].expr, sizeof(watchpoints[slot].expr), "%s", expr_str);
+    watchpoints[slot].value = value;
+    write_output(message_out, "Watchpoint %d: %s = %u (0x%08x)",
+                 watchpoints[slot].no, watchpoints[slot].expr, value, value);
+}
+
+void temu_spim_delete_watchpoint(int no)
+{
+    int i;
+
+    for (i = 0; i < MAX_WATCHPOINTS; i++) {
+        if (watchpoints[i].used && watchpoints[i].no == no) {
+            watchpoints[i].used = 0;
+            write_output(message_out, "Watchpoint %d deleted", no);
+            return;
+        }
+    }
+    write_output(message_out, "No watchpoint with number %d", no);
+}
+
+void temu_spim_show_watchpoints(void)
+{
+    int i;
+
+    if (watchpoint_count() == 0) {
+        write_output(message_out, "No watchpoints set.");
+        return;
+    }
+    write_output(message_out, "NO\tExpression\tValue");
+    for (i = 0; i < MAX_WATCHPOINTS; i++) {
+        if (!watchpoints[i].used) {
+            continue;
+        }
+        write_output(message_out, "%d\t%s\t%u (0x%08x)",
+                     watchpoints[i].no, watchpoints[i].expr,
+                     watchpoints[i].value, watchpoints[i].value);
+    }
+}
+
+// 执行
 
 bool run_program(mem_addr pc, int steps, bool display, bool cont_bkpt,
                  bool *continuable)
@@ -473,8 +568,9 @@ bool run_program(mem_addr pc, int steps, bool display, bool cont_bkpt,
     }
 
     if (temu_adapter_is_end()) {
-        /* HIT GOOD TRAP 之后再次运行：重新装载 */
+        // trap 之后再次运行：重新装载，忽略界面传来的旧 PC
         initialize_world(NULL, false);
+        pc = PC;
     }
 
     if (pc != 0 && pc != PC) {
@@ -496,10 +592,21 @@ bool run_program(mem_addr pc, int steps, bool display, bool cont_bkpt,
             return false;
         }
 
-        chunk = (steps >= 64) ? 64 : steps;
-        temu_adapter_run((uint32) chunk);
-        sync_from_temu();
-        steps -= chunk;
+        if (watchpoint_count() > 0) {
+            // 有监视点时逐条执行，与控制台一致
+            temu_adapter_run(1);
+            sync_from_temu();
+            steps -= 1;
+            if (check_watchpoints()) {
+                watchpoint_hit = 1;
+                return false;
+            }
+        } else {
+            chunk = (steps >= 64) ? 64 : steps;
+            temu_adapter_run((uint32) chunk);
+            sync_from_temu();
+            steps -= chunk;
+        }
     }
 
     if (temu_adapter_is_end() && continuable != NULL) {
@@ -508,9 +615,7 @@ bool run_program(mem_addr pc, int steps, bool display, bool cont_bkpt,
     return false;
 }
 
-/* ------------------------------------------------------------------ */
-/* 断点 / 符号：本版本只做可视化，暂不实现（避免改动执行流程）          */
-/* ------------------------------------------------------------------ */
+// 断点/符号暂不实现
 
 void add_breakpoint(mem_addr addr)
 {
@@ -546,9 +651,7 @@ mem_addr find_symbol_address(char *symbol)
     return 0;
 }
 
-/* ------------------------------------------------------------------ */
-/* 界面直接调用的辅助函数（修改寄存器值）                               */
-/* ------------------------------------------------------------------ */
+// 界面直接调用的辅助函数
 
 void temu_spim_set_gpr(int index, int value)
 {
@@ -567,4 +670,80 @@ void temu_spim_set_reg_hi(int value)
 void temu_spim_set_reg_lo(int value)
 {
     LO = value;
+}
+
+// 控制台命令 p / x / help
+
+int temu_spim_eval_expr(const char *expr_str, int *ok)
+{
+    uint32 value;
+    int success = temu_adapter_eval_expr(expr_str, &value);
+
+    if (ok != NULL) {
+        *ok = success;
+    }
+    return (int) value;
+}
+
+void temu_spim_eval_print(const char *expr_str)
+{
+    uint32 value;
+
+    if (expr_str == NULL || *expr_str == '\0') {
+        write_output(message_out, "Usage: p <expression>");
+        return;
+    }
+    if (!temu_adapter_eval_expr(expr_str, &value)) {
+        write_output(message_out, "Failed to evaluate expression: %s", expr_str);
+        return;
+    }
+    write_output(message_out, "%u (0x%x)", value, value);
+}
+
+void temu_spim_examine_memory(int n, const char *addr_expr)
+{
+    uint32 addr, word;
+    char line[256];
+    int i, pos = 0;
+
+    if (n <= 0) {
+        return;
+    }
+    if (addr_expr == NULL || *addr_expr == '\0') {
+        addr_expr = "0";
+    }
+    if (!temu_adapter_eval_expr(addr_expr, &addr)) {
+        write_output(message_out, "Wrong expression: %s", addr_expr);
+        return;
+    }
+    for (i = 0; i < n; i++) {
+        if (i % 4 == 0) {
+            pos += snprintf(line + pos, sizeof(line) - (size_t) pos,
+                            "0x%08x: ", addr + (uint32) i * 4);
+        }
+        word = (uint32) read_mem_word(addr + (uint32) i * 4);
+        pos += snprintf(line + pos, sizeof(line) - (size_t) pos,
+                        "0x%08x ", word);
+        if (i % 4 == 3 || i == n - 1) {
+            line[pos] = '\0';
+            write_output(message_out, "%s", line);
+            pos = 0;
+        }
+    }
+}
+
+void temu_spim_help(void)
+{
+    write_output(message_out, "TEMU console commands <-> GUI:");
+    write_output(message_out, "  c          : Simulator -> Run (F5)");
+    write_output(message_out, "  q          : File -> Exit");
+    write_output(message_out, "  si [N]     : Simulator -> Single Step (F10) / TEMU Commands -> si N");
+    write_output(message_out, "  p EXPR     : TEMU Commands -> p  (Print expression)");
+    write_output(message_out, "  x N EXPR   : TEMU Commands -> x  (Examine memory); Data Segment window");
+    write_output(message_out, "  w EXPR     : TEMU Commands -> w  (Set watchpoint)");
+    write_output(message_out, "  d N        : TEMU Commands -> d  (Delete watchpoint)");
+    write_output(message_out, "  info r     : Registers window (Int Regs)");
+    write_output(message_out, "  info w     : TEMU Commands -> info w  (Show watchpoints)");
+    write_output(message_out, "  help       : TEMU Commands -> help");
+    write_output(message_out, "EXPR: 0x... numbers, $at..$ra, $pc, $hi, $lo, *addr (memory), + - * / == != ! && || ( )");
 }
