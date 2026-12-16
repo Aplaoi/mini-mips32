@@ -149,7 +149,10 @@ static int cmd_x(char *args) {
     uint32_t addr;
     bool success = true;
     addr = expr(arg2, &success);
-    Assert(success, "Wrong expression");
+    if (!success) {
+        printf("Failed to evaluate expression: %s\n", arg2);
+        return 0;
+    }
     int i = 0;
     while (i < n) {
         if (i % 4 == 0) {
@@ -162,7 +165,6 @@ static int cmd_x(char *args) {
         }
         ++i;
     }
-    printf("\n");
     return 0;
 }
 
@@ -173,9 +175,15 @@ static int cmd_w(char *args) {
     }
     bool success = true;
     uint32_t result = expr(args, &success);
-    Assert(success, "Wrong expression");
+    if (!success) {
+        printf("Failed to evaluate expression: %s\n", args);
+        return 0;
+    }
     WP *wp = new_wp();
-    Assert(wp, "No free watchpoint available");
+    if (wp == NULL) {
+        printf("No free watchpoint available\n");
+        return 0;
+    }
     wp->expr = strdup(args);
     wp->value = result;
     printf("Watchpoint %d: %s = %u\n", wp->NO, wp->expr, wp->value);
@@ -191,7 +199,10 @@ static int cmd_d(char *args) {
     sscanf(args, "%d", &no);
 
     WP *wp = get_wp(no);
-    Assert(wp, "No watchpoint with number %d\n", no);
+    if (wp == NULL) {
+        printf("No watchpoint with number %d\n", no);
+        return 0;
+    }
     free_wp(wp);
     return 0;
 }
