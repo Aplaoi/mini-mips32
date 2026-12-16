@@ -43,11 +43,12 @@ static struct rule {
     {" +", NOTYPE}, // spaces
     {"\\+", '+'},   // plus
 
-    {"\\-", '-'},            // minus
-    {"\\*", '*'},            // multiply
-    {"/", '/'},              // divide
-    {"==", EQ},              // equal
-    {"(0x)?[0-9a-f]+", NUM}, // number
+    {"\\-", '-'},    // minus
+    {"\\*", '*'},    // multiply
+    {"/", '/'},      // divide
+    {"==", EQ},      // equal
+    {"0x[0-9a-fA-F]+", NUM},   // 十六进制
+    {"[0-9]+", NUM},        // 十进制
     {"\\(", LEFT_BRACKET},
     {"\\)", RIGHT_BRACKET},
     {"\\!=", NEQ},
