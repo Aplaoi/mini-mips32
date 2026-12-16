@@ -167,9 +167,8 @@ static bool make_token(char *e) {
                     break;
                 case REG:
                     tokens[nr_token].type = REG;
-                    char *reg_name = substr_start + 1;
-                    strncpy(tokens[nr_token].str, reg_name, substr_len - 1);
-                    tokens[nr_token].str[substr_len - 1] = '\0';
+                    strncpy(tokens[nr_token].str, substr_start, substr_len);
+                    tokens[nr_token].str[substr_len] = '\0';
                     break;
                 default:
                     tokens[nr_token].type = rules[i].token_type;
@@ -190,81 +189,17 @@ static bool make_token(char *e) {
 }
 
 uint32_t get_reg_val(char *reg_name, bool *success) {
-    if (strcmp(reg_name, "at") == 0) {
-        return cpu.at;
-    } else if (strcmp(reg_name, "v0") == 0) {
-        return cpu.v0;
-    } else if (strcmp(reg_name, "v1") == 0) {
-        return cpu.v1;
-    } else if (strcmp(reg_name, "a0") == 0) {
-        return cpu.a0;
-    } else if (strcmp(reg_name, "a1") == 0) {
-        return cpu.a1;
-    } else if (strcmp(reg_name, "a2") == 0) {
-        return cpu.a2;
-    } else if (strcmp(reg_name, "a3") == 0) {
-        return cpu.a3;
-    } else if (strcmp(reg_name, "t0") == 0) {
-        return cpu.t0;
-    } else if (strcmp(reg_name, "t1") == 0) {
-        return cpu.t1;
-    } else if (strcmp(reg_name, "t2") == 0) {
-        return cpu.t2;
-    } else if (strcmp(reg_name, "t3") == 0) {
-        return cpu.t3;
-    } else if (strcmp(reg_name, "t4") == 0) {
-        return cpu.t4;
-    } else if (strcmp(reg_name, "t5") == 0) {
-        return cpu.t5;
-    } else if (strcmp(reg_name, "t6") == 0) {
-        return cpu.t6;
-    } else if (strcmp(reg_name, "t7") == 0) {
-        return cpu.t7;
-    } else if (strcmp(reg_name, "s0") == 0) {
-        return cpu.s0;
-    } else if (strcmp(reg_name, "s1") == 0) {
-        return cpu.s1;
-    } else if (strcmp(reg_name, "s2") == 0) {
-        return cpu.s2;
-    } else if (strcmp(reg_name, "s3") == 0) {
-        return cpu.s3;
-    } else if (strcmp(reg_name, "s4") == 0) {
-        return cpu.s4;
-    } else if (strcmp(reg_name, "s5") == 0) {
-        return cpu.s5;
-    } else if (strcmp(reg_name, "s6") == 0) {
-        return cpu.s6;
-    } else if (strcmp(reg_name, "s7") == 0) {
-        return cpu.s7;
-    } else if (strcmp(reg_name, "t8") == 0) {
-        return cpu.t8;
-    } else if (strcmp(reg_name, "t9") == 0) {
-        return cpu.t9;
-    } else if (strcmp(reg_name, "k0") == 0) {
-        return cpu.k1;
-    } else if (strcmp(reg_name, "k1") == 0) {
-        return cpu.k2;
-    } else if (strcmp(reg_name, "gp") == 0) {
-        return cpu.gp;
-    } else if (strcmp(reg_name, "sp") == 0) {
-        return cpu.sp;
-    } else if (strcmp(reg_name, "fp") == 0) {
-        return cpu.fp;
-    } else if (strcmp(reg_name, "ra") == 0) {
-        return cpu.ra;
-    } else if (strcmp(reg_name, "pc") == 0) {
-        return cpu.pc;
-    } else if (strcmp(reg_name, "hi") == 0) {
-        return cpu.hi;
-    } else if (strcmp(reg_name, "lo") == 0) {
-        return cpu.lo;
-    } else if (strcmp(reg_name, "zero") == 0) {
-        return cpu.zero;
-    } else {
-        *success = false;
-        printf(RED "Wrong register name: [%s]" RESET "\n", reg_name);
-        return 0;
+    int i;
+    for (i = 0; i < 32; i++) {
+        if (strcmp(regfile[i], reg_name) == 0) {
+            *success = true;
+            return cpu.gpr[i]._32;
+        }
     }
+
+    *success = false;
+    printf(RED "Wrong register name: [%s]" RESET "\n", reg_name);
+    return 0;
 }
 
 static bool check_bracket(int p, int q) {
