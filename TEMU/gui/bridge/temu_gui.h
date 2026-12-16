@@ -17,7 +17,7 @@ void temu_spim_eval_print(const char *expr_str);
 void temu_spim_examine_memory(int n, const char *addr_expr);
 void temu_spim_set_watchpoint(const char *expr_str);
 void temu_spim_delete_watchpoint(int no);
-void temu_spim_show_watchpoints(void);
+int  temu_spim_watchpoints_snapshot(char *buf, int bufsz);
 int  temu_spim_watchpoint_hit(void);
 void temu_spim_help(void);
 

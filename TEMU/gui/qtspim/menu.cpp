@@ -97,8 +97,8 @@ void SpimView::file_LoadFile()
 
 void SpimView::file_ReloadFile()
 {
+    /* 重新装载 inst.bin / data.bin 并复位（TEMU 没有汇编器） */
     sim_ReinitializeSimulator();
-    file_LoadFile();
 }
 
 
@@ -233,7 +233,7 @@ void SpimView::sim_ClearRegisters()
     PC = TEXT_BOT; // !
 
     DisplayIntRegisters();
-    DisplayFPRegisters();
+    DisplayWatchpoints();
 }
 
 
@@ -251,8 +251,6 @@ void SpimView::sim_ReinitializeSimulator()
     SetOutputColor("black");
 
     CaptureIntRegisters();
-    CaptureSFPRegisters();
-    CaptureDFPRegisters();
 
     DisplayTextSegments(true);
     UpdateDataDisplay();
@@ -261,8 +259,9 @@ void SpimView::sim_ReinitializeSimulator()
     //
     regTextEdit* rte = ui->IntRegDockWidget->findChild<regTextEdit *>("IntRegTextEdit");
     rte->verticalScrollBar()->setValue(rte->verticalScrollBar()->minimum());
-    rte = ui->FPRegDockWidget->findChild<regTextEdit *>("FPRegTextEdit");
-    rte->verticalScrollBar()->setValue(rte->verticalScrollBar()->minimum());
+    QTextEdit* wte = ui->WatchpointDockWidget->findChild<QTextEdit *>("WatchpointTextEdit");
+    if (wte)
+        wte->verticalScrollBar()->setValue(wte->verticalScrollBar()->minimum());
     textTextEdit* tte = ui->TextSegDockWidget->findChild<textTextEdit *>("TextSegmentTextEdit");
     tte->verticalScrollBar()->setValue(tte->verticalScrollBar()->minimum());
     dataTextEdit* dte = ui->DataSegDockWidget->findChild<dataTextEdit *>("DataSegmentTextEdit");
@@ -590,7 +589,7 @@ void SpimView::reg_DisplayBinary()
     st_regDisplayBase = 2;
     setCheckedRegBase(st_regDisplayBase);
     DisplayIntRegisters();
-    DisplayFPRegisters();
+    DisplayWatchpoints();
 }
 
 
@@ -599,7 +598,7 @@ void SpimView::reg_DisplayDecimal()
     st_regDisplayBase = 10;
     setCheckedRegBase(st_regDisplayBase);
     DisplayIntRegisters();
-    DisplayFPRegisters();
+    DisplayWatchpoints();
 }
 
 
@@ -608,7 +607,7 @@ void SpimView::reg_DisplayHex()
     st_regDisplayBase = 16;
     setCheckedRegBase(st_regDisplayBase);
     DisplayIntRegisters();
-    DisplayFPRegisters();
+    DisplayWatchpoints();
 }
 
 
@@ -659,22 +658,6 @@ void SpimView::text_DisplayUserText()
 }
 
 
-void SpimView::text_DisplayKernelText()
-{
-    bool changed = st_showKernelTextSegment == ui->action_Text_DisplayKernelText->isChecked();
-    st_showKernelTextSegment = ui->action_Text_DisplayKernelText->isChecked();
-    DisplayTextSegments(changed);
-}
-
-
-void SpimView::text_DisplayComments()
-{
-    bool changed = st_showTextComments == ui->action_Text_DisplayComments->isChecked();
-    st_showTextComments = ui->action_Text_DisplayComments->isChecked();
-    DisplayTextSegments(changed);
-}
-
-
 void SpimView::text_DisplayInstructionValue()
 {
     bool changed = st_showTextDisassembly == ui->action_Text_DisplayInstructionValue->isChecked();
@@ -691,20 +674,6 @@ void SpimView::text_DisplayInstructionValue()
 void SpimView::data_DisplayUserData()
 {
     st_showUserDataSegment = ui->action_Data_DisplayUserData->isChecked();
-    DisplayDataSegments(true);
-}
-
-
-void SpimView::data_DisplayUserStack()
-{
-    st_showUserStackSegment = ui->action_Data_DisplayUserStack->isChecked();
-    DisplayDataSegments(true);
-}
-
-
-void SpimView::data_DisplayKernelData()
-{
-    st_showKernelDataSegment = ui->action_Data_DisplayKernelData->isChecked();
     DisplayDataSegments(true);
 }
 
@@ -765,9 +734,9 @@ void SpimView::win_IntRegisters()
 }
 
 
-void SpimView::win_FPRegisters()
+void SpimView::win_Watchpoints()
 {
-    winUpDown(sender(), ui->FPRegDockWidget);
+    winUpDown(sender(), ui->WatchpointDockWidget);
 }
 
 
@@ -793,16 +762,16 @@ void SpimView::win_Tile()
 {
     ui->IntRegDockWidget->show();
     ui->action_Win_IntRegisters->setChecked(true);
-    ui->FPRegDockWidget->show();
-    ui->action_Win_FPRegisters->setChecked(true);
+    ui->WatchpointDockWidget->show();
+    ui->action_Win_Watchpoints->setChecked(true);
     ui->TextSegDockWidget->show();
     ui->action_Win_TextSegment->setChecked(true);
     ui->DataSegDockWidget->show();
     ui->action_Win_DataSegment->setChecked(true);
 
     ui->IntRegDockWidget->setFloating(false);
-    ui->FPRegDockWidget->setFloating(false);
-    tabifyDockWidget(ui->FPRegDockWidget, ui->IntRegDockWidget);
+    ui->WatchpointDockWidget->setFloating(false);
+    tabifyDockWidget(ui->WatchpointDockWidget, ui->IntRegDockWidget);
     ui->TextSegDockWidget->setFloating(false);
     ui->DataSegDockWidget->setFloating(false);
     tabifyDockWidget(ui->DataSegDockWidget, ui->TextSegDockWidget);

@@ -83,32 +83,41 @@ int main(int argc, char *argv[])
             QStringList titles;
             QList<QAction*> acts = win.menuBar()->actions();
             for (int i = 0; i < acts.size(); i++) {
-                titles << acts[i]->text().remove('&');
+                QMenu* m = acts[i]->menu();
+                QStringList items;
+                if (m) {
+                    for (int j = 0; j < m->actions().size(); j++) {
+                        QString t = m->actions()[j]->text().remove('&').trimmed();
+                        if (!t.isEmpty())
+                            items << t;
+                    }
+                }
+                titles << acts[i]->text().remove('&') + "[" + items.join(", ") + "]";
             }
             fprintf(stderr, "selftest: menus = %s\n", titles.join(" | ").toUtf8().constData());
         }
         win.grab().save("/tmp/temu-gui-0-init.png");
 
-        win.sim_SingleStep();
-        win.sim_SingleStep();
-        win.grab().save("/tmp/temu-gui-1-step2.png");
-
-        // p / x / w / info w / d
+        // 与 TEMU 控制台命令对应的界面入口：p / x / w / info w / d
+        // （此时 PC=0x80000000，寄存器全 0）
         {
             int ok = 0;
-            int v = temu_spim_eval_expr("$pc", &ok);
-            fprintf(stderr, "selftest: p $pc      -> 0x%08x (ok=%d)\n", (unsigned) v, ok);
+            int v = temu_spim_eval_expr("$at", &ok);
+            fprintf(stderr, "selftest: p $at       -> 0x%08x (ok=%d)\n", (unsigned) v, ok);
             v = temu_spim_eval_expr("0x1010+16", &ok);
             fprintf(stderr, "selftest: p 0x1010+16 -> 0x%08x (ok=%d)\n", (unsigned) v, ok);
         }
-        temu_spim_eval_print("$pc");                 // p
+        temu_spim_eval_print("$at");                 // p
         temu_spim_examine_memory(4, "0x80000000");   // x
-        temu_spim_set_watchpoint("$pc==0x80000010"); // w
+        temu_spim_set_watchpoint("$at");             // w：第一条指令就会改变 $at
         win.sim_Run();                               // 命中监视点后暂停
-        fprintf(stderr, "selftest: after watchpoint hit: PC=0x%08x (expect 0x80000010)\n",
-                (uint32) PC);
-        temu_spim_show_watchpoints();                // info w
+        fprintf(stderr, "selftest: watchpoint pause: PC=0x%08x $at=0x%08x\n",
+                (uint32) PC, (uint32) R[1]);
+        fprintf(stderr, "selftest: watchpoint dock (info w):\n%s\n",
+                win.ui->WatchpointTextEdit->toPlainText().toUtf8().constData());
         temu_spim_delete_watchpoint(1);              // d
+        win.sim_SingleStep();
+        win.grab().save("/tmp/temu-gui-1-step2.png");
         win.sim_Run();                               // 继续跑到 GOOD TRAP
         win.grab().save("/tmp/temu-gui-2-trap.png");
 
@@ -151,6 +160,13 @@ int main(int argc, char *argv[])
                     te ? te->document()->characterCount() : -1,
                     te ? qPrintable(te->palette().color(QPalette::Text).name()) : "?");
         }
+        fprintf(stderr, "selftest: dock titles: [%s] [%s] [%s] [%s]\n",
+                qPrintable(win.ui->IntRegDockWidget->windowTitle()),
+                qPrintable(win.ui->WatchpointDockWidget->windowTitle()),
+                qPrintable(win.ui->TextSegDockWidget->windowTitle()),
+                qPrintable(win.ui->DataSegDockWidget->windowTitle()));
+        fprintf(stderr, "---- Watchpoints dock ----\n%s\n",
+                win.ui->WatchpointTextEdit->toPlainText().toUtf8().constData());
         fprintf(stderr, "selftest: extraSelections=%d\n",
                 win.ui->TextSegmentTextEdit->extraSelections().size());
         fprintf(stderr, "---- Text Segment window ----\n%s\n",

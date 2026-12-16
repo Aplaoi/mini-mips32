@@ -73,11 +73,9 @@ Q_OBJECT
     void SetExceptionHandler(QString fileName, bool loadHandler);
 
     void CaptureIntRegisters();
-    void CaptureSFPRegisters();
-    void CaptureDFPRegisters();
 
     void DisplayIntRegisters();
-    void DisplayFPRegisters();
+    void DisplayWatchpoints();
     void DisplayTextSegments(bool force);
     void DisplayDataSegments(bool force);
     void UpdateDataDisplay();
@@ -174,32 +172,9 @@ Q_OBJECT
     reg_word oldLO;
 
 
-    // Single precision FP registers window
-    //
-    QString formatSFPRegisters();
-    QString formatSpecialSFPRegister(int value, char* name, bool changed);
-    QString formatSFPRegister(int regNum, float value, bool changed);
-
-    float oldFPR_S[FGR_LENGTH];
-    reg_word oldFIR;
-    reg_word oldFCSR;
-    reg_word oldFCCR;
-    reg_word oldFEXR;
-
-
-    // Double precision FP registers window
-    //
-    QString formatDFPRegisters();
-    QString formatDFPRegister(int regNum, double value, bool changed);
-
-    double oldFPR_D[FPR_LENGTH];
-
-
     // Common register methods
     //
     QString formatInt(int value);
-    QString formatFloat(float value);
-    QString formatDouble(double value);
     QString formatReg(QString reg, QString value, bool changed);
     QString registerBefore(bool changed);
     QString registerAfter(bool changed);
@@ -266,20 +241,16 @@ Q_OBJECT
     int setBaseInternal(int base, QAction* actionBinary, QAction* actionDecimal, QAction* actionHex);
 
     void text_DisplayUserText();
-    void text_DisplayKernelText();
-    void text_DisplayComments();
     void text_DisplayInstructionValue();
 
     void data_DisplayUserData();
-    void data_DisplayUserStack();
-    void data_DisplayKernelData();
     void data_DisplayBinary();
     void data_DisplayHex();
     void data_DisplayDecimal();
     int setCheckedDataSegmentDisplayBase(int base);
 
     void win_IntRegisters();
-    void win_FPRegisters();
+    void win_Watchpoints();
     void win_TextSegment();
     void win_DataSegment();
     void win_Console();

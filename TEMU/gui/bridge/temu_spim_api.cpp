@@ -536,23 +536,41 @@ void temu_spim_delete_watchpoint(int no)
     write_output(message_out, "No watchpoint with number %d", no);
 }
 
-void temu_spim_show_watchpoints(void)
+/* 供左侧 Watchpoints 面板（对应控制台 info w）显示：把监视点表格式化成纯文本 */
+int temu_spim_watchpoints_snapshot(char *buf, int bufsz)
 {
-    int i;
+    int i, pos = 0, count = 0;
 
-    if (watchpoint_count() == 0) {
-        write_output(message_out, "No watchpoints set.");
-        return;
+    if (buf == NULL || bufsz <= 0) {
+        return 0;
     }
-    write_output(message_out, "NO\tExpression\tValue");
+    buf[0] = '\0';
+
     for (i = 0; i < MAX_WATCHPOINTS; i++) {
+        if (watchpoints[i].used) {
+            count++;
+        }
+    }
+    if (count == 0) {
+        snprintf(buf, (size_t) bufsz, "No watchpoints set.\n");
+        return 0;
+    }
+
+    pos += snprintf(buf + pos, (size_t) (bufsz - pos), "%-3s %-26s %s\n",
+                    "No", "Expression", "Value");
+    for (i = 0; i < MAX_WATCHPOINTS && pos < bufsz - 1; i++) {
         if (!watchpoints[i].used) {
             continue;
         }
-        write_output(message_out, "%d\t%s\t%u (0x%08x)",
-                     watchpoints[i].no, watchpoints[i].expr,
-                     watchpoints[i].value, watchpoints[i].value);
+        pos += snprintf(buf + pos, (size_t) (bufsz - pos), "%-3d %-26s %u (0x%08x)\n",
+                        watchpoints[i].no, watchpoints[i].expr,
+                        watchpoints[i].value, watchpoints[i].value);
+        if (pos >= bufsz) {
+            pos = bufsz - 1;
+            break;
+        }
     }
+    return count;
 }
 
 // 执行

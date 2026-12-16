@@ -71,7 +71,7 @@ void SpimView::readSettings()
     st_regWinBackgroundColor = settings.value("BackgroundColor", QColor("white")).value<QColor>();
 
     ui->action_Win_IntRegisters->setChecked(!ui->IntRegDockWidget->isHidden());
-    ui->action_Win_FPRegisters->setChecked(!ui->FPRegDockWidget->isHidden());
+    ui->action_Win_Watchpoints->setChecked(!ui->WatchpointDockWidget->isHidden());
     settings.endGroup();
 
 
@@ -79,9 +79,7 @@ void SpimView::readSettings()
     st_showUserTextSegment = settings.value("ShowUserTextSeg", true).toBool();
     ui->action_Text_DisplayUserText->setChecked(st_showUserTextSegment);
     st_showKernelTextSegment = settings.value("ShowKernelTextSeg", false).toBool();
-    ui->action_Text_DisplayKernelText->setChecked(st_showKernelTextSegment);
     st_showTextComments =  settings.value("ShowTextComments", true).toBool();
-    ui->action_Text_DisplayComments->setChecked(st_showTextComments);
     st_showTextDisassembly =  settings.value("ShowInstDisassembly", true).toBool();
     ui->action_Text_DisplayInstructionValue->setChecked(st_showTextDisassembly);
 
@@ -98,9 +96,7 @@ void SpimView::readSettings()
     st_showUserDataSegment = settings.value("ShowUserDataSeg", true).toBool();
     ui->action_Data_DisplayUserData->setChecked(st_showUserDataSegment);
     st_showUserStackSegment = settings.value("ShowUserStackSeg", false).toBool();
-    ui->action_Data_DisplayUserStack->setChecked(st_showUserStackSegment);
     st_showKernelDataSegment = settings.value("ShowKernelDataSeg", false).toBool();
-    ui->action_Data_DisplayKernelData->setChecked(st_showKernelDataSegment);
     st_dataSegmentDisplayBase = settings.value("DataSegmentDisplayBase", 16).toInt();
     st_dataSegmentDisplayBase = setCheckedDataSegmentDisplayBase(st_dataSegmentDisplayBase);
 

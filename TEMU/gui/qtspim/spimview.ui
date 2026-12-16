@@ -57,13 +57,7 @@
       <string>Recent Files</string>
      </property>
     </widget>
-    <addaction name="action_File_Load"/>
-    <addaction name="menuRecent_Files"/>
     <addaction name="action_File_Reload"/>
-    <addaction name="separator"/>
-    <addaction name="action_File_SaveLog"/>
-    <addaction name="separator"/>
-    <addaction name="action_File_Print"/>
     <addaction name="separator"/>
     <addaction name="action_File_Exit"/>
    </widget>
@@ -74,15 +68,10 @@
     <addaction name="action_Sim_ClearRegisters"/>
     <addaction name="action_Sim_Reinitialize"/>
     <addaction name="separator"/>
-    <addaction name="action_Sim_SetRunParameters"/>
     <addaction name="action_Sim_Run"/>
     <addaction name="action_Sim_Pause"/>
     <addaction name="action_Sim_Stop"/>
     <addaction name="action_Sim_SingleStep"/>
-    <addaction name="separator"/>
-    <addaction name="action_Sim_DisplaySymbols"/>
-    <addaction name="separator"/>
-    <addaction name="action_Sim_Settings"/>
    </widget>
    <widget class="QMenu" name="menu_Registers">
     <property name="title">
@@ -97,9 +86,6 @@
      <string>&amp;Text Segment</string>
     </property>
     <addaction name="action_Text_DisplayUserText"/>
-    <addaction name="action_Text_DisplayKernelText"/>
-    <addaction name="separator"/>
-    <addaction name="action_Text_DisplayComments"/>
     <addaction name="action_Text_DisplayInstructionValue"/>
    </widget>
    <widget class="QMenu" name="menu_Data_Segment">
@@ -107,9 +93,6 @@
      <string>&amp;Data Segment</string>
     </property>
     <addaction name="action_Data_DisplayUserData"/>
-    <addaction name="action_Data_DisplayUserStack"/>
-    <addaction name="action_Data_DisplayKernelData"/>
-    <addaction name="separator"/>
     <addaction name="separator"/>
     <addaction name="action_Data_DisplayBinary"/>
     <addaction name="action_Data_DisplayHex"/>
@@ -120,10 +103,9 @@
      <string>&amp;Window</string>
     </property>
     <addaction name="action_Win_IntRegisters"/>
-    <addaction name="action_Win_FPRegisters"/>
+    <addaction name="action_Win_Watchpoints"/>
     <addaction name="action_Win_TextSegment"/>
     <addaction name="action_Win_DataSegment"/>
-    <addaction name="action_Win_Console"/>
     <addaction name="separator"/>
     <addaction name="action_Win_Tile"/>
     <addaction name="action_Win_Restore"/>
@@ -132,7 +114,6 @@
     <property name="title">
      <string>&amp;Help</string>
     </property>
-    <addaction name="action_Help_ViewHelp"/>
     <addaction name="action_Help_AboutSPIM"/>
    </widget>
    <addaction name="menu_File"/>
@@ -155,7 +136,7 @@
     <set>Qt::TopDockWidgetArea</set>
    </property>
    <property name="windowTitle">
-    <string>Int Regs</string>
+    <string>Register</string>
    </property>
    <attribute name="dockWidgetArea">
     <number>4</number>
@@ -181,17 +162,17 @@
     </property>
    </widget>
   </widget>
-  <widget class="QDockWidget" name="FPRegDockWidget">
+  <widget class="QDockWidget" name="WatchpointDockWidget">
    <property name="allowedAreas">
     <set>Qt::TopDockWidgetArea</set>
    </property>
    <property name="windowTitle">
-    <string>FP Regs</string>
+    <string>Watchpoints</string>
    </property>
    <attribute name="dockWidgetArea">
     <number>4</number>
    </attribute>
-   <widget class="regTextEdit" name="FPRegTextEdit">
+   <widget class="QTextEdit" name="WatchpointTextEdit">
     <property name="maximumSize">
      <size>
       <width>270</width>
@@ -266,11 +247,7 @@
    <attribute name="toolBarBreak">
     <bool>false</bool>
    </attribute>
-   <addaction name="action_File_Load"/>
    <addaction name="action_File_Reload"/>
-   <addaction name="separator"/>
-   <addaction name="action_File_SaveLog"/>
-   <addaction name="action_File_Print"/>
    <addaction name="separator"/>
    <addaction name="action_Sim_ClearRegisters"/>
    <addaction name="action_Sim_Reinitialize"/>
@@ -279,27 +256,7 @@
    <addaction name="action_Sim_Pause"/>
    <addaction name="action_Sim_Stop"/>
    <addaction name="action_Sim_SingleStep"/>
-   <addaction name="separator"/>
-   <addaction name="action_Help_ViewHelp"/>
   </widget>
-  <action name="action_File_Load">
-   <property name="icon">
-    <iconset resource="windows_images.qrc">
-     <normaloff>:/icons/LoadFile.png</normaloff>:/icons/LoadFile.png</iconset>
-   </property>
-   <property name="text">
-    <string>&amp;Load File</string>
-   </property>
-  </action>
-  <action name="action_File_SaveLog">
-   <property name="icon">
-    <iconset resource="windows_images.qrc">
-     <normaloff>:/icons/SaveLog.png</normaloff>:/icons/SaveLog.png</iconset>
-   </property>
-   <property name="text">
-    <string>&amp;Save Log File</string>
-   </property>
-  </action>
   <action name="action_File_Exit">
    <property name="text">
     <string>&amp;Exit</string>
@@ -332,12 +289,7 @@
      <normaloff>:/icons/ReloadFile.png</normaloff>:/icons/ReloadFile.png</iconset>
    </property>
    <property name="text">
-    <string>Re&amp;initialize and Load File</string>
-   </property>
-  </action>
-  <action name="action_Sim_SetRunParameters">
-   <property name="text">
-    <string>Run &amp;Parmeters</string>
+    <string>Reload inst.bin / data.bin</string>
    </property>
   </action>
   <action name="action_Sim_Run">
@@ -385,20 +337,6 @@
     <string>F10</string>
    </property>
   </action>
-  <action name="action_Sim_DisplaySymbols">
-   <property name="text">
-    <string>&amp;Display Symbols</string>
-   </property>
-  </action>
-  <action name="action_Sim_Settings">
-   <property name="icon">
-    <iconset resource="windows_images.qrc">
-     <normaloff>:/icons/Settings.png</normaloff>:/icons/Settings.png</iconset>
-   </property>
-   <property name="text">
-    <string>Settings</string>
-   </property>
-  </action>
   <action name="action_Reg_DisplayBinary">
    <property name="checkable">
     <bool>true</bool>
@@ -431,22 +369,6 @@
     <string>User Text</string>
    </property>
   </action>
-  <action name="action_Text_DisplayKernelText">
-   <property name="checkable">
-    <bool>true</bool>
-   </property>
-   <property name="text">
-    <string>Kernel Text</string>
-   </property>
-  </action>
-  <action name="action_Text_DisplayComments">
-   <property name="checkable">
-    <bool>true</bool>
-   </property>
-   <property name="text">
-    <string>Comments</string>
-   </property>
-  </action>
   <action name="action_Text_DisplayInstructionValue">
    <property name="checkable">
     <bool>true</bool>
@@ -461,22 +383,6 @@
    </property>
    <property name="text">
     <string>User Data</string>
-   </property>
-  </action>
-  <action name="action_Data_DisplayUserStack">
-   <property name="checkable">
-    <bool>true</bool>
-   </property>
-   <property name="text">
-    <string>User Stack</string>
-   </property>
-  </action>
-  <action name="action_Data_DisplayKernelData">
-   <property name="checkable">
-    <bool>true</bool>
-   </property>
-   <property name="text">
-    <string>Kernel Data</string>
    </property>
   </action>
   <action name="action_Data_DisplayBinary">
@@ -508,15 +414,15 @@
     <bool>true</bool>
    </property>
    <property name="text">
-    <string>Integer Registers</string>
+    <string>Registers</string>
    </property>
   </action>
-  <action name="action_Win_FPRegisters">
+  <action name="action_Win_Watchpoints">
    <property name="checkable">
     <bool>true</bool>
    </property>
    <property name="text">
-    <string>FP Registers</string>
+    <string>Watchpoints</string>
    </property>
   </action>
   <action name="action_Win_TextSegment">
@@ -535,14 +441,6 @@
     <string>Data Segment</string>
    </property>
   </action>
-  <action name="action_Win_Console">
-   <property name="checkable">
-    <bool>true</bool>
-   </property>
-   <property name="text">
-    <string>Console</string>
-   </property>
-  </action>
   <action name="action_Win_Tile">
    <property name="text">
     <string>Tile</string>
@@ -553,27 +451,9 @@
     <string>Restore to default</string>
    </property>
   </action>
-  <action name="action_Help_ViewHelp">
-   <property name="icon">
-    <iconset resource="windows_images.qrc">
-     <normaloff>:/icons/Help.png</normaloff>:/icons/Help.png</iconset>
-   </property>
-   <property name="text">
-    <string>View Help</string>
-   </property>
-  </action>
   <action name="action_Help_AboutSPIM">
    <property name="text">
     <string>About QtSpim</string>
-   </property>
-  </action>
-  <action name="action_File_Print">
-   <property name="icon">
-    <iconset resource="windows_images.qrc">
-     <normaloff>:/icons/Print.png</normaloff>:/icons/Print.png</iconset>
-   </property>
-   <property name="text">
-    <string>Print</string>
    </property>
   </action>
  </widget>

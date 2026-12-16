@@ -1,60 +1,49 @@
 # TEMU 图形界面
 
-用 QtSpim（spim 9.1.x 的 Qt 界面，BSD 许可）作为界面，执行与访存仍由 TEMU 内核完成。
+界面用 QtSpim，执行与访存由 TEMU 内核完成，在WSL上测试通过。
 
-## 目录
+## 目录结构
 
 ```
-gui/
-├── CPU/                # QtSpim 界面用到的 spim 内核接口头文件
-├── bridge/             # 内核接口的实现
-│   ├── temu_adapter.h/.c   # 唯一直接访问 TEMU 的文件
-│   ├── temu_gui.h
-│   └── temu_spim_api.cpp
-├── qtspim/             # QtSpim 界面源码
-└── temu_gui.pro
+TEMU/
+├── Makefile                   
+├── temu/                      # TEMU 内核
+└── gui/
+    ├── README.md
+    ├── CPU/                   # 精简版 spim 接口头文件
+    ├── bridge/                # 内核接口的实现
+    │   ├── temu_adapter.c/.h  # 直接访问 TEMU 的文件
+    │   ├── temu_gui.h         # 界面直接调用的函数声明
+    │   └── temu_spim_api.cpp  # 用 TEMU 实现 QtSpim 界面依赖的 spim API
+    └── qtspim/                # QtSpim 界面源码
 ```
 
 ## 构建与运行
 
 ```bash
 cd TEMU
-make gui        # 生成 build/temu-gui，不影响 build/temu
-make gui-run
+make clean-temu
+make gui       
+make gui-run  
 ```
 
-无交互自检与控制台对拍：
+## 界面使用
 
-```bash
-./build/temu-gui --temu-selftest
-```
+- **左侧面板**（标签页）
+  - `Register`：32 个通用寄存器 + PC/HI/LO，值变化高亮
+  - `Watchpoints`：监视点列表。
+- **底部消息窗口**：`p`/`x`/监视点命中信息等。
+- **菜单**
+  - `File`：Reload inst.bin / data.bin、Exit
+  - `Simulator`：Run(F5)、Single Step(F10)、Pause、Stop、Reinitialize Registers / Simulator
+  - `Registers`：Binary / Hex / Decimal（Register 面板进制）
+  - `Text Segment`：User Text、Instruction Value（反汇编是否显示机器码）
+  - `Data Segment`：User Data、Binary / Hex / Decimal
+  - `Window`：各面板显示开关、Tile、Restore to default
+  - `TEMU Commands`：`help`、`p EXPR`、`si N`、`x N EXPR`、`w EXPR`、`d N`（同控制台命令）
+- **监视点**：值变化时在消息窗口提示 `Hint watchpoint N at address 0x...`，
+  左侧 `Watchpoints` 面板同步更新并暂停执行，按 Run / Single Step 可继续。
+- **与控制台命令的对应**：`c`→Run、`si`→Single Step / `si N`、`p`→Print expression、
+  `x N EXPR`→Examine memory、`w`/`d`→Watchpoint、`info r`→Register 面板、
+  `info w`→Watchpoints 面板、`q`→Exit。
 
-## 与控制台命令的对应
-
-| 控制台 | 图形界面 |
-| --- | --- |
-| `help` | TEMU Commands → help |
-| `c` | Simulator → Run (F5) |
-| `q` | File → Exit |
-| `si [N]` | Single Step (F10)；N 条：TEMU Commands → si N |
-| `p EXPR` | TEMU Commands → p |
-| `x N EXPR` | TEMU Commands → x；Data Segment 窗口 |
-| `w EXPR` | TEMU Commands → w |
-| `d N` | TEMU Commands → d |
-| `info r` | Registers 窗口 |
-| `info w` | TEMU Commands → info w |
-
-监视点值变化时在消息窗口提示并暂停，按 Run / Single Step 继续。
-
-## 简化未实现
-
-- 汇编器：File→Load 直接重新装载 inst.bin / data.bin
-- 断点只标记不拦截
-- 浮点寄存器面板、符号表、异常处理、系统调用、运行参数
-
-## 常见问题
-
-- 窗口空白（WSLg）：已在 main.cpp 里关闭 GLX、改用软件渲染；仍有问题可删
-  `~/.config/Larus-Stone/QtSpim.conf` 再试。
-- 界面读内存时把虚拟地址最高位清 0；TEMU 内核的 `lw/sw/lb/sb` 尚未做该映射，
-  所以用 `0x8001xxxx` 数据地址的程序会触发 dram.c 断言，控制台版本行为相同。

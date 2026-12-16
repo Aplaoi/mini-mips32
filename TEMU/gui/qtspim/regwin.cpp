@@ -41,6 +41,8 @@
 #include <QInputDialog>
 #include <QScrollBar>
 #include "ui_changevalue.h"
+#include <QTextEdit>
+#include <QScrollBar>
 #include "../bridge/temu_gui.h"
 
 //
@@ -73,9 +75,7 @@ void SpimView::DisplayIntRegisters()
 
     te->clear();
     te->appendHtml(windowContents);
-    ui->IntRegDockWidget->setWindowTitle(QString(tr("Int Regs ["))
-                                         + QString::number(st_regDisplayBase)
-                                         + QString("] "));
+    ui->IntRegDockWidget->setWindowTitle(tr("Register"));
 
     te->verticalScrollBar()->setValue(scrollPosition);
     CaptureIntRegisters();
@@ -118,115 +118,28 @@ void SpimView::CaptureIntRegisters()
 
 
 //
-// Floating point registers
+// Watchpoints window（对应控制台 info w 命令；TEMU 没有 FPU，原 FP Regs 面板改为监视点）
 //
-void SpimView::DisplayFPRegisters()
+void SpimView::DisplayWatchpoints()
 {
-    regTextEdit* te = ui->FPRegDockWidget->findChild<regTextEdit *>("FPRegTextEdit");
-    te->isIntRegs = false;
+    QTextEdit* te = ui->WatchpointDockWidget->findChild<QTextEdit *>("WatchpointTextEdit");
+    if (te == NULL)
+    {
+        return;
+    }
+
+    char buf[4096];
+    temu_spim_watchpoints_snapshot(buf, (int) sizeof(buf));
+
     QString windowContents = windowFormattingStart(st_regWinFont, st_regWinFontColor, st_regWinBackgroundColor);
+    windowContents += QString("<pre>") % QString::fromUtf8(buf).toHtmlEscaped() % QString("</pre>");
+    windowContents += windowFormattingEnd();
+
     int scrollPosition = te->verticalScrollBar()->value();
-
-    windowContents += formatSFPRegisters() % formatDFPRegisters() % windowFormattingEnd();
-
     te->clear();
-    te->appendHtml(windowContents);
-
+    te->append(windowContents);   /* QTextEdit 用 append 显示富文本 */
     te->verticalScrollBar()->setValue(scrollPosition);
-}
-
-
-//
-// Single precision floating point registers window
-//
-
-QString SpimView::formatSFPRegisters()
-{
-    QString windowContents = "";
-
-    windowContents += formatSpecialSFPRegister(FIR, "FIR", FIR != oldFIR);
-    windowContents += formatSpecialSFPRegister(FCSR, "FCSR", FCSR != oldFCSR);
-    windowContents += formatSpecialSFPRegister(FCCR, "FCCR", FCCR != oldFCCR);
-    windowContents += formatSpecialSFPRegister(FEXR, "FEXR", FEXR != oldFEXR);
-
-    windowContents += "<br /><center><b>Single Precision</b></center>";
-
-    int i;
-    for (i = 0; i < FGR_LENGTH; i++) {
-        windowContents += formatSFPRegister(i, FPR_S(i), FPR_S(i) != oldFPR_S[i]);
-    }
-
-    CaptureSFPRegisters();
-
-    return windowContents;
-}
-
-
-void SpimView::CaptureSFPRegisters()
-{
-    int i;
-    for (i = 0; i < FGR_LENGTH; i++)
-    {
-        oldFPR_S[i] = FPR_S(i);
-    }
-    oldFIR = FIR;
-    oldFCSR = FCSR;
-    oldFCCR = FCCR;
-    oldFEXR = FEXR;
-}
-
-
-QString SpimView::formatSpecialSFPRegister(int value, char* name, bool changed)
-{
-    return formatReg(QString("<b>") % QString(name) % nnbsp(7 - strlen(name)) % QString("</b>"),
-                     formatInt(value),
-                     changed);
-}
-
-
-QString SpimView::formatSFPRegister(int regNum, float value, bool changed)
-{
-    return formatReg(QString("<b>FG") % QString::number(regNum, 10) % (regNum < 10 ? "&nbsp;</b>" : "</b>"),
-                     formatFloat(value),
-                     changed);
-}
-
-
-//
-// Double precision floating point registers window
-//
-
-QString SpimView::formatDFPRegisters()
-{
-    QString windowContents = QString("<br /><center><b>Double Precision</b></center>");
-
-    int i;
-    for (i = 0; i < FPR_LENGTH; i += 1)
-    {
-        windowContents += formatDFPRegister(2 * i, FPR_D(2 * i), FPR_D(2 * i) != oldFPR_D[i]);
-    }
-
-    CaptureDFPRegisters();
-
-    return windowContents;
-}
-
-
-void SpimView::CaptureDFPRegisters()
-{
-    int i;
-    for (i = 0; i < FPR_LENGTH; i += 1)
-    {
-        oldFPR_D[i] = FPR_D(2 * i);
-    }
-}
-
-
-QString SpimView::formatDFPRegister(int regNum, double value, bool changed)
-{
-    return formatReg(QString("<b>FP") % QString::number(regNum, 10) % (regNum < 10 ? "&nbsp;</b>" : "</b>"),
-                     formatDouble(value),
-                     changed);
+    ui->WatchpointDockWidget->setWindowTitle(tr("Watchpoints"));
 }
 
 
@@ -250,34 +163,6 @@ QString SpimView::formatInt(int value)
     }
 
     return str;
-}
-
-
-QString SpimView::formatFloat(float value)
-{
-    if (st_regDisplayBase == 16 || st_regDisplayBase == 2)
-    {
-        int* ival = (int*)&value;
-        return QString::number(*ival, st_regDisplayBase);
-    }
-    else
-    {
-        return QString::number(value, 'f', 6);
-    }
-}
-
-
-QString SpimView::formatDouble(double value)
-{
-    if (st_regDisplayBase == 16 || st_regDisplayBase == 2)
-    {
-        qlonglong* ival = (qlonglong*)&value;
-        return QString::number(*ival, st_regDisplayBase);
-    }
-    else
-    {
-        return QString::number(value, 'f', 6);
-    }
 }
 
 
@@ -482,7 +367,7 @@ void regTextEdit::changeValue()
         }
     }
     Window->DisplayIntRegisters();
-    Window->DisplayFPRegisters();
+    Window->DisplayWatchpoints();
 }
 
 
@@ -590,7 +475,7 @@ void regTextEdit::closeEvent(QCloseEvent* event)
         }
         else
         {
-            Window->ui->action_Win_FPRegisters->setChecked(false);
+            Window->ui->action_Win_Watchpoints->setChecked(false);
         }
     }
     event->accept();
@@ -607,7 +492,7 @@ void regTextEdit::hideEvent(QHideEvent* event)
         }
         else
         {
-            Window->ui->action_Win_FPRegisters->setChecked(false);
+            Window->ui->action_Win_Watchpoints->setChecked(false);
         }
     }
     event->accept();
@@ -624,7 +509,7 @@ void regTextEdit::showEvent(QShowEvent* event)
         }
         else
         {
-            Window->ui->action_Win_FPRegisters->setChecked(true);
+            Window->ui->action_Win_Watchpoints->setChecked(true);
         }
     }
     event->accept();
