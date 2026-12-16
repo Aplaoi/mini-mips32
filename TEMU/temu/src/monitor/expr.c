@@ -43,12 +43,12 @@ static struct rule {
     {" +", NOTYPE}, // spaces
     {"\\+", '+'},   // plus
 
-    {"\\-", '-'},    // minus
-    {"\\*", '*'},    // multiply
-    {"/", '/'},      // divide
-    {"==", EQ},      // equal
-    {"0x[0-9a-fA-F]+", NUM},   // 十六进制
-    {"[0-9]+", NUM},        // 十进制
+    {"\\-", '-'},            // minus
+    {"\\*", '*'},            // multiply
+    {"/", '/'},              // divide
+    {"==", EQ},              // equal
+    {"0x[0-9a-fA-F]+", NUM}, // 十六进制
+    {"[0-9]+", NUM},         // 十进制
     {"\\(", LEFT_BRACKET},
     {"\\)", RIGHT_BRACKET},
     {"\\!=", NEQ},
@@ -59,7 +59,7 @@ static struct rule {
     {"\\$v[01]", REG},
     {"\\$t[0123456789]", REG},
     {"\\$s[01234567]", REG},
-    {"\\$k[12]", REG},
+    {"\\$k[01]", REG},
     {"\\$gp", REG},
     {"\\$sp", REG},
     {"\\$fp", REG},
@@ -67,6 +67,7 @@ static struct rule {
     {"\\$pc", REG},
     {"\\$hi", REG},
     {"\\$lo", REG},
+    {"\\$zero", REG},
 
 };
 
@@ -239,9 +240,9 @@ uint32_t get_reg_val(char *reg_name, bool *success) {
         return cpu.t8;
     } else if (strcmp(reg_name, "t9") == 0) {
         return cpu.t9;
-    } else if (strcmp(reg_name, "k1") == 0) {
+    } else if (strcmp(reg_name, "k0") == 0) {
         return cpu.k1;
-    } else if (strcmp(reg_name, "k2") == 0) {
+    } else if (strcmp(reg_name, "k1") == 0) {
         return cpu.k2;
     } else if (strcmp(reg_name, "gp") == 0) {
         return cpu.gp;
@@ -257,6 +258,8 @@ uint32_t get_reg_val(char *reg_name, bool *success) {
         return cpu.hi;
     } else if (strcmp(reg_name, "lo") == 0) {
         return cpu.lo;
+    } else if (strcmp(reg_name, "zero") == 0) {
+        return cpu.zero;
     } else {
         *success = false;
         printf(RED "Wrong register name: [%s]" RESET "\n", reg_name);
